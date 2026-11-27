@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>도미탐 퀴즈</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1c2230;
+    --sub: #5f6779;
+    --muted: #9aa1b0;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --line: #e4e7ec;
+    --soft: #f2f3f6;
+    --navy: #1f2a44;
+    --sea: #dde9f2;
+    --red: #e5483d;
+    --green: #22a05a;
+    --orange: #f2a20c;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color: var(--ink); background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ───────── 홈 화면: 왼쪽 소개 / 오른쪽 설정·목록 ───────── */
+  #home { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+  .home-wrap {
+    width: 100%; max-width: 1040px;
+    display: grid; grid-template-columns: 360px 1fr; gap: 40px; align-items: start;
+  }
+
+  .intro { position: sticky; top: 48px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: var(--muted); }
+  .intro h1 { font-size: 44px; font-weight: 800; letter-spacing: -1.5px; margin-top: 8px; }
+  .lead { margin-top: 10px; font-size: 16px; color: var(--sub); line-height: 1.6; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .stats div { padding: 14px 0; text-align: center; }
+  .stats div + div { border-left: 1px solid var(--line); }
+  .stats b { display: block; font-size: 26px; font-weight: 800; }
+  .stats span { font-size: 12px; color: var(--sub); }
+
+  #startBtn {
+    width: 100%; margin-top: 24px; padding: 16px; font-size: 18px; font-weight: 700;
+    color: #fff; background: var(--navy); border: none; border-radius: 12px;
+    transition: background .15s;
+  }
+  #startBtn:hover { background: #2c3a5e; }
+  #setWarn { color: var(--red); font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+  .how { margin-top: 18px; list-style: none; counter-reset: step; }
+  .how li {
+    counter-increment: step; position: relative;
+    padding: 8px 0 8px 34px; font-size: 14px; color: var(--sub); line-height: 1.55;
+  }
+  .how li::before {
+    content: counter(step); position: absolute; left: 0; top: 8px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--soft); border: 1px solid var(--line);
+    font-size: 12px; font-weight: 700; color: var(--ink);
+    display: grid; place-items: center;
+  }
+  .credit { margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .credit b { color: var(--ink); }
+
+  .panel { display: flex; flex-direction: column; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: baseline; gap: 8px; }
+  #cityCount { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+  .set-row {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; padding: 12px 0; font-size: 15px; border-bottom: 1px solid var(--soft);
+  }
+  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-row > span { color: var(--sub); white-space: nowrap; }
+  .set-row select {
+    padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font-family: inherit; font-size: 14px; color: var(--ink); background: #fff; cursor: pointer;
+  }
+
+  .region-checks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .region-checks label {
+    font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; user-select: none;
+    border: 1px solid var(--line); color: var(--sub); background: #fff;
+  }
+  .region-checks input { display: none; }
+  .region-checks label em { font-style: normal; color: var(--muted); margin-left: 4px; }
+  .region-checks label:has(input:checked) { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .region-checks label:has(input:checked) em { color: rgba(255,255,255,.6); }
+
+  .city-group { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--soft); transition: opacity .2s; }
+  .city-group:last-child { border-bottom: none; padding-bottom: 0; }
+  .city-group.off { opacity: .35; }
+  .city-group .g-name { flex: 0 0 84px; font-size: 14px; font-weight: 700; padding-top: 4px; }
+  .city-group .g-name small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .city-group .g-cities { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; align-content: flex-start; }
+  .city-chip { font-size: 13px; padding: 4px 10px; border-radius: 6px; background: var(--soft); color: var(--ink); }
+
+  /* ───────── 게임 화면 ───────── */
+  #game { height: 100%; display: flex; flex-direction: column; }
+  .q-bar {
+    position: relative; background: var(--navy); color: #fff;
+    padding: 16px 22px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .q-side { min-width: 130px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 14px; }
+  .q-side.right { align-items: flex-end; }
+  #progress, #scoreText, #timer { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .9; }
+  .q-main { text-align: center; flex: 1; }
+  #qText { font-size: 26px; font-weight: 700; }
+  #qText .city { color: #ffd166; }
+  #feedback { font-size: 15px; margin-top: 6px; min-height: 22px; }
+  #feedback.ok { color: #86e0a6; }
+  #feedback.no { color: #ffa29b; }
+  .q-side button {
+    background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35);
+    padding: 4px 11px; border-radius: 8px; font-size: 12px;
+  }
+  .q-side button:hover { background: rgba(255,255,255,.1); }
+  .pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.12); }
+  #pfill { height: 100%; width: 0; background: #ffd166; transition: width .4s ease; }
+
+  .tabs {
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 10px 14px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+  }
+  .tabs button {
+    border: 1px solid var(--line); background: #fff; color: var(--sub);
+    padding: 7px 14px; border-radius: 8px; font-size: 14px;
+  }
+  .tabs button:hover { background: var(--soft); }
+  .tabs button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .tabs .sep { width: 1px; background: var(--line); margin: 3px 6px; }
+
+  /* 지도: 흰 바다를 연한 하늘색으로 (곱하기 합성) */
+  #mapWrap { flex: 1; position: relative; overflow: hidden; background: var(--sea); cursor: default; touch-action: manipulation; }
+  #mapInner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #mapImg { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; mix-blend-mode: multiply; }
+  #mapWrap.anim #mapInner { transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease; }
+
+  .dot {
+    position: absolute; border-radius: 50%;
+    background: var(--red); border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+    transform: translate(-50%, -50%);
+    pointer-events: none; transition: transform .15s;
+  }
+  .dot.hover { transform: translate(-50%, -50%) scale(1.45); z-index: 3; }
+  .dot.correct { background: var(--green); }
+  .dot.reveal { background: var(--orange); animation: pulse .7s ease-in-out infinite alternate; z-index: 3; }
+  .dot.wrongPick { animation: shake .4s; background: #8b92a3; }
+  .dot.missed { background: var(--red); }
+  .dot.unasked { background: #a8afbd; }
+  @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(242,162,12,.6); } to { box-shadow: 0 0 0 10px rgba(242,162,12,0); } }
+  @keyframes shake { 0%,100% { margin-left: 0; } 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+
+  .label {
+    position: absolute; transform: translate(0, -50%);
+    font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none;
+    padding: 1px 7px; border-radius: 6px;
+    background: rgba(255,255,255,.92); border: 1px solid var(--line);
+    z-index: 2;
+  }
+  .label.correct { color: #157a40; }
+  .label.reveal  { color: #a15c00; font-size: 15px; z-index: 4; }
+  .label.missed  { color: #c0392b; }
+  .label.unasked { color: #7a8192; font-weight: 500; }
+
+  /* ───────── 결과 창 ───────── */
+  #result {
+    position: fixed; right: 20px; bottom: 20px; width: 320px; max-height: 72vh;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.15);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 10;
+  }
+  .r-top { padding: 20px 20px 16px; text-align: center; border-bottom: 1px solid var(--line); }
+  .r-top > div:first-child { font-size: 14px; color: var(--sub); }
+  .r-top .score { font-size: 38px; font-weight: 800; margin-top: 2px; }
+  .r-top .sub { font-size: 13px; color: var(--sub); margin-top: 2px; }
+  #rList { overflow-y: auto; padding: 4px 20px; font-size: 14px; }
+  #rList li { list-style: none; display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  #rList .o { color: var(--green); font-weight: 800; }
+  #rList .x { color: var(--red); font-weight: 800; }
+  .r-btns { display: flex; gap: 8px; padding: 12px 20px 18px; }
+  .r-btns button { flex: 1; padding: 11px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+  #againBtn { background: var(--navy); color: #fff; border: 1px solid var(--navy); }
+  #homeBtn2 { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  #rToggle { background: none; border: none; color: var(--muted); font-size: 12px; margin-top: 8px; text-decoration: underline; }
+  #result.mini #rList, #result.mini .r-btns { display: none; }
+
+  /* 좁은 화면: 한 줄로 쌓기 */
+  @media (max-width: 860px) {
+    .home-wrap { grid-template-columns: 1fr; gap: 28px; max-width: 560px; }
+    .intro { position: static; }
+  }
+  @media (max-width: 640px) {
+    #home { padding: 28px 16px; }
+    .intro h1 { font-size: 34px; }
+    #qText { font-size: 19px; }
+    .q-side { min-width: 70px; }
+    #progress, #scoreText, #timer { font-size: 12px; }
+    .tabs button { padding: 6px 10px; font-size: 12px; }
+    .set-row { flex-wrap: wrap; }
+    #result { left: 10px; right: 10px; width: auto; bottom: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═════════ 홈 화면 ═════════ -->
+<section id="home">
+  <div class="home-wrap">
+    <!-- 왼쪽: 소개와 시작 버튼 -->
+    <aside class="intro">
+      <p class="eyebrow">CITY MAP QUIZ</p>
+      <h1>도미탐 퀴즈</h1>
+      <p class="lead">도시 이름을 보고 세계지도에서 그 위치를 찾아보세요.</p>
+
+      <div class="stats">
+        <div><b id="statCities">26</b><span>도시</span></div>
+        <div><b id="statRegions">5</b><span>출제 대륙</span></div>
+        <div><b id="statQ">26</b><span>이번 문제 수</span></div>
+      </div>
+
+      <button id="startBtn">퀴즈 시작</button>
+      <p id="setWarn"></p>
+
+      <ol class="how">
+        <li>지도의 빨간 점 중에서 문제에 나온 도시를 클릭하세요.</li>
+        <li>맞히면 점이 초록색으로 바뀌고 도시 이름이 표시돼요.</li>
+        <li>틀리면 정답 위치를 잠깐 보여 준 뒤 다음 문제로 넘어가요.</li>
+        <li>위쪽 버튼(또는 숫자키 1~8)으로 대륙별 확대 지도를 볼 수 있어요.</li>
+      </ol>
+
+      <p class="credit">제작자 · <b>pqrrot</b></p>
+    </aside>
+
+    <!-- 오른쪽: 설정과 출제 도시 목록 -->
+    <div class="panel">
+      <section class="card settings">
+        <h2>설정</h2>
+        <div class="set-row">
+          <span>문제 수</span>
+          <select id="setCount">
+            <option value="all">전체</option>
+            <option value="20">20문제</option>
+            <option value="10">10문제</option>
+            <option value="5">5문제</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span>출제 지역</span>
+          <div class="region-checks" id="setRegions"></div>
+        </div>
+        <div class="set-row">
+          <span>문제 순서</span>
+          <select id="setOrder">
+            <option value="random">무작위</option>
+            <option value="list">목록 순서</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span>오답일 때 정답 보여주는 시간</span>
+          <select id="setReveal">
+            <option value="1500">1.5초</option>
+            <option value="2500" selected>2.5초</option>
+            <option value="4000">4초</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span>처음 보여줄 지도</span>
+          <select id="setStartView"></select>
+        </div>
+      </section>
+
+      <section class="card city-list">
+        <h2>출제 도시 목록 <span id="cityCount"></span></h2>
+        <div id="cityGroups"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 게임 화면 ═════════ -->
+<section id="game" class="hidden">
+  <!-- 1) 문제 (최상단) -->
+  <div class="q-bar">
+    <div class="q-side">
+      <div id="progress">1 / 26</div>
+      <button id="quitBtn">홈으로</button>
+    </div>
+    <div class="q-main">
+      <div id="qText"></div>
+      <div id="feedback"></div>
+    </div>
+    <div class="q-side right">
+      <div id="scoreText">정답 0</div>
+      <div id="timer">00:00</div>
+    </div>
+    <div class="pbar"><div id="pfill"></div></div>
+  </div>
+
+  <!-- 2) 지도 선택 칸 -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 3) 지도 -->
+  <div id="mapWrap">
+    <div id="mapInner">
+      <img id="mapImg" src="세계지도.jpg" alt="세계지도" draggable="false">
+    </div>
+  </div>
+
+  <!-- 결과 창 (퀴즈가 끝나면 표시) -->
+  <div id="result" class="hidden">
+    <div class="r-top">
+      <div>퀴즈 끝! 🎉</div>
+      <div class="score" id="rScore"></div>
+      <div class="sub" id="rSub"></div>
+      <button id="rToggle">결과 목록 접기</button>
+    </div>
+    <ul id="rList"></ul>
+    <div class="r-btns">
+      <button id="againBtn">다시 하기</button>
+      <button id="homeBtn2">홈으로</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ==========================================================
+   1. 데이터
+   - 좌표(x, y)는 세계지도.jpg(612 × 368 픽셀) 위의 픽셀 위치.
+   - 같은 지도를 더 큰 해상도로 바꿔도 비율로 계산하므로 그대로 맞음.
+   ========================================================== */
+const IMG_W = 612, IMG_H = 368;
+
+const CITIES = [
+  // 북아메리카
+  { name: "시카고",     region: "na", x: 157.5, y: 163.7, side: "left" },
+  { name: "토론토",     region: "na", x: 170.8, y: 160.3 },
+  { name: "뉴욕",       region: "na", x: 179.5, y: 166.6 },
+  // 유럽
+  { name: "글래스고",   region: "eu", x: 285.2, y: 139.0 },
+  { name: "리버풀",     region: "eu", x: 287.5, y: 144.3 },
+  { name: "더블린",     region: "eu", x: 282.3, y: 145.0, side: "left" },
+  { name: "바스",       region: "eu", x: 288.6, y: 148.6, side: "left" },
+  { name: "런던",       region: "eu", x: 292.0, y: 148.4 },
+  { name: "파리",       region: "eu", x: 297.5, y: 155.9 },
+  { name: "빌바오",     region: "eu", x: 288.6, y: 168.0 },
+  { name: "포르투",     region: "eu", x: 279.3, y: 172.0 },
+  { name: "코펜하겐",   region: "eu", x: 311.5, y: 140.5 },
+  { name: "암스테르담", region: "eu", x: 300.4, y: 146.5 },
+  { name: "베를린",     region: "eu", x: 313.5, y: 146.0 },
+  { name: "프라하",     region: "eu", x: 315.1, y: 151.3 },
+  { name: "피렌체",     region: "eu", x: 311.3, y: 165.6 },
+  { name: "베네치아",   region: "eu", x: 313.3, y: 162.5 },
+  // 아프리카
+  { name: "라고스",     region: "af", x: 300.5, y: 232.0 },
+  // 아시아
+  { name: "두바이",     region: "as", x: 385.0, y: 202.4 },
+  { name: "베이징",     region: "as", x: 486.0, y: 167.5 },
+  { name: "서울",       region: "as", x: 504.0, y: 171.7 },
+  { name: "군산",       region: "as", x: 503.3, y: 174.9, side: "left" },
+  { name: "부산",       region: "as", x: 506.0, y: 176.5 },
+  { name: "담양",       region: "as", x: 504.0, y: 176.2, side: "left" },
+  { name: "구마모토현", region: "as", x: 509.5, y: 181.5 },
+  // 오세아니아
+  { name: "멜버른",     region: "oc", x: 525.3, y: 314.6 },
+];
+
+const REGION_NAMES = { na: "북아메리카", eu: "유럽", af: "아프리카", as: "아시아", oc: "오세아니아" };
+
+// 지도 화면: [왼쪽 x, 위 y, 오른쪽 x, 아래 y] (원본 지도 픽셀 기준)
+const VIEWS = [
+  { id: "all", name: "전체 지도",       box: [0, 0, 612, 368] },
+  { id: "na",  name: "북아메리카",      box: [25, 30, 240, 240] },
+  { id: "eu",  name: "유럽",            box: [270, 122, 338, 182] },
+  { id: "af",  name: "아프리카",        box: [255, 170, 395, 310] },
+  { id: "as",  name: "아시아",          box: [360, 40, 585, 250] },
+  { id: "oc",  name: "오세아니아",      box: [455, 235, 590, 345] },
+  { id: "uk",  name: "🔍 영국·아일랜드", box: [271, 126, 302, 156], zoom: true },
+  { id: "kr",  name: "🔍 한국·일본",     box: [488, 158, 522, 189], zoom: true },
+];
+
+/* ==========================================================
+   2. 설정 (브라우저에 저장해 두고 다음에도 사용)
+   ========================================================== */
+const $ = (id) => document.getElementById(id);
+const settings = { count: "all", regions: Object.keys(REGION_NAMES), order: "random", reveal: 2500, startView: "all" };
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("domitam-settings") || "null");
+    if (saved) Object.assign(settings, saved);
+  } catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 사용 */ }
+}
+function saveSettings() {
+  try { localStorage.setItem("domitam-settings", JSON.stringify(settings)); } catch (e) {}
+}
+
+function buildSettingsUI() {
+  const box = $("setRegions");
+  box.innerHTML = "";
+  for (const [id, name] of Object.entries(REGION_NAMES)) {
+    const n = CITIES.filter(c => c.region === id).length;
+    const lab = document.createElement("label");
+    lab.dataset.region = id;
+    lab.innerHTML = `<input type="checkbox" value="${id}">${name}<em>${n}</em>`;
+    lab.querySelector("input").checked = settings.regions.includes(id);
+    box.appendChild(lab);
+  }
+  const sv = $("setStartView");
+  sv.innerHTML = VIEWS.filter(v => !v.zoom).map(v => `<option value="${v.id}">${v.name}</option>`).join("");
+  $("setCount").value = settings.count;
+  $("setOrder").value = settings.order;
+  $("setReveal").value = String(settings.reveal);
+  sv.value = settings.startView;
+}
+
+function readSettingsUI() {
+  settings.count = $("setCount").value;
+  settings.order = $("setOrder").value;
+  settings.reveal = Number($("setReveal").value);
+  settings.startView = $("setStartView").value;
+  settings.regions = [...$("setRegions").querySelectorAll("input:checked")].map(i => i.value);
+  saveSettings();
+}
+
+/* ==========================================================
+   3. 게임 상태
+   ========================================================== */
+let questions = [];   // 이번 판에 나올 도시 목록
+let qIndex = 0;       // 지금 몇 번째 문제인지
+let results = {};     // 도시 이름 → "correct" / "missed"
+let busy = false;     // 정답/오답 표시 중에는 클릭 막기
+let currentView = VIEWS[0];
+let startTime = 0, timerId = null, endTime = 0;
+let nextTimeout = null;
+const dotEls = {}, labelEls = {};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  readSettingsUI();
+  if (settings.regions.length === 0) {
+    $("setWarn").textContent = "출제 지역을 하나 이상 골라 주세요.";
+    return;
+  }
+  $("setWarn").textContent = "";
+
+  let pool = CITIES.filter(c => settings.regions.includes(c.region));
+  if (settings.order === "random") pool = shuffle(pool);
+  if (settings.count !== "all") pool = pool.slice(0, Number(settings.count));
+  questions = pool;
+  qIndex = 0;
+  results = {};
+  busy = false;
+  clearTimeout(nextTimeout);
+
+  $("home").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("result").classList.add("hidden");
+  $("result").classList.remove("mini");
+  $("rToggle").textContent = "결과 목록 접기";
+
+  buildDots();
+  setView(VIEWS.find(v => v.id === settings.startView) || VIEWS[0], false);
+
+  startTime = Date.now();
+  clearInterval(timerId);
+  timerId = setInterval(updateTimer, 250);
+  updateTimer();
+  showQuestion();
+}
+
+function goHome() {
+  clearInterval(timerId);
+  clearTimeout(nextTimeout);
+  $("game").classList.add("hidden");
+  $("home").classList.remove("hidden");
+}
+
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+function updateTimer() { $("timer").textContent = fmtTime(Date.now() - startTime); }
+
+function scoreCount() { return Object.values(results).filter(r => r === "correct").length; }
+
+function showQuestion() {
+  const city = questions[qIndex];
+  $("progress").textContent = `${qIndex + 1} / ${questions.length}`;
+  $("pfill").style.width = (qIndex / questions.length * 100) + "%";
+  $("scoreText").textContent = `정답 ${scoreCount()}`;
+  $("qText").innerHTML = `<span class="city">${city.name}</span>은(는) 어디일까요?`;
+  $("feedback").textContent = "";
+  $("feedback").className = "";
+}
+
+/* ==========================================================
+   4. 지도와 점 그리기
+   ========================================================== */
+function buildDots() {
+  const inner = $("mapInner");
+  inner.querySelectorAll(".dot, .label").forEach(el => el.remove());
+  for (const c of CITIES) {
+    const d = document.createElement("div");
+    d.className = "dot";
+    d.style.left = (c.x / IMG_W * 100) + "%";
+    d.style.top = (c.y / IMG_H * 100) + "%";
+    inner.appendChild(d);
+    dotEls[c.name] = d;
+
+    const l = document.createElement("div");
+    l.className = "label hidden";
+    l.textContent = c.name;
+    if (c.side === "left") l.dataset.side = "left";
+    l.style.top = (c.y / IMG_H * 100) + "%";
+    inner.appendChild(l);
+    labelEls[c.name] = l;
+  }
+  layoutMap();
+}
+
+function buildTabs() {
+  const tabs = $("tabs");
+  tabs.innerHTML = "";
+  VIEWS.forEach((v, i) => {
+    if (v.zoom && !VIEWS[i - 1].zoom) {
+      const s = document.createElement("span"); s.className = "sep"; tabs.appendChild(s);
+    }
+    const b = document.createElement("button");
+    b.textContent = v.name;
+    b.dataset.id = v.id;
+    b.title = `단축키 ${i + 1}`;
+    b.addEventListener("click", () => setView(v, true));
+    tabs.appendChild(b);
+  });
+}
+
+function setView(view, animate) {
+  currentView = view;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.id === view.id));
+  const wrap = $("mapWrap");
+  wrap.classList.toggle("anim", !!animate);
+  layoutMap();
+}
+
+// 고른 영역이 화면 가운데에 꽉 차도록 지도 크기와 위치를 계산
+let scale = 1;
+function layoutMap() {
+  const wrap = $("mapWrap");
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  if (!W || !H) return;
+  const [x0, y0, x1, y1] = currentView.box;
+  const pad = currentView.id === "all" ? 0.98 : 0.92;
+  scale = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const inner = $("mapInner");
+  inner.style.width = IMG_W * scale + "px";
+  inner.style.height = IMG_H * scale + "px";
+  inner.style.left = (W / 2 - cx * scale) + "px";
+  inner.style.top = (H / 2 - cy * scale) + "px";
+
+  // 점 크기: 확대할수록 커지되 너무 크거나 작지 않게
+  const r = Math.max(4.5, Math.min(8, scale * 0.9));
+  const fs = Math.max(11, Math.min(16, 9 + scale * 0.35));
+  for (const c of CITIES) {
+    const d = dotEls[c.name];
+    if (!d) continue;
+    d.style.width = d.style.height = (r * 2) + "px";
+    d.style.borderWidth = (r > 5 ? 2 : 1.5) + "px";
+    const l = labelEls[c.name];
+    if (c.side === "left") {
+      // 이름이 옆 점과 겹치지 않도록 왼쪽에 표시
+      l.style.left = `calc(${c.x / IMG_W * 100}% - ${r + 4}px)`;
+      l.style.transform = "translate(-100%, -50%)";
+    } else {
+      l.style.left = `calc(${c.x / IMG_W * 100}% + ${r + 4}px)`;
+    }
+    l.style.fontSize = fs + "px";
+  }
+}
+
+// 화면 좌표 → 가장 가까운 점 찾기 (작은 점도 쉽게 누를 수 있도록)
+function nearestCity(clientX, clientY) {
+  const rect = $("mapInner").getBoundingClientRect();
+  let best = null, bestD = Infinity;
+  for (const c of CITIES) {
+    if (results[c.name] === "correct") continue;       // 이미 맞힌 점(초록)은 제외
+    const px = rect.left + c.x / IMG_W * rect.width;
+    const py = rect.top + c.y / IMG_H * rect.height;
+    const d = Math.hypot(px - clientX, py - clientY);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  const hitR = Math.max(14, Math.min(22, scale * 1.6));
+  return bestD <= hitR ? best : null;
+}
+
+let hovered = null;
+function onMove(e) {
+  if (busy || qIndex >= questions.length) { setHover(null); return; }
+  setHover(nearestCity(e.clientX, e.clientY));
+}
+function setHover(c) {
+  if (hovered === c) return;
+  if (hovered) dotEls[hovered.name].classList.remove("hover");
+  hovered = c;
+  if (c) dotEls[c.name].classList.add("hover");
+  $("mapWrap").style.cursor = c ? "pointer" : "default";
+}
+
+/* ==========================================================
+   5. 정답 확인
+   ========================================================== */
+function onMapClick(e) {
+  if (busy || qIndex >= questions.length) return;
+  const picked = nearestCity(e.clientX, e.clientY);
+  if (!picked) return;
+  const answer = questions[qIndex];
+  busy = true;
+  setHover(null);
+
+  if (picked.name === answer.name) {
+    // 정답: 빨간 점 → 초록 점, 옆에 이름 표시 (끝까지 유지)
+    results[answer.name] = "correct";
+    dotEls[answer.name].className = "dot correct";
+    labelEls[answer.name].className = "label correct";
+    $("feedback").textContent = "정답이에요! ✔";
+    $("feedback").className = "ok";
+    $("scoreText").textContent = `정답 ${scoreCount()}`;
+    nextTimeout = setTimeout(nextQuestion, 900);
+  } else {
+    // 오답: 정답 위치와 이름을 잠깐 보여 준 뒤 다시 숨김 (퀴즈가 끝날 때까지)
+    results[answer.name] = "missed";
+    const wrongDot = dotEls[picked.name];
+    wrongDot.classList.add("wrongPick");
+    dotEls[answer.name].classList.add("reveal");
+    labelEls[answer.name].className = "label reveal";
+    const inView = isInView(answer);
+    $("feedback").textContent = `오답이에요. 정답은 ${answer.name} (${REGION_NAMES[answer.region]})` +
+      (inView ? "" : " — 지금 화면 밖에 있어요");
+    $("feedback").className = "no";
+    nextTimeout = setTimeout(() => {
+      wrongDot.classList.remove("wrongPick");
+      dotEls[answer.name].classList.remove("reveal");
+      labelEls[answer.name].className = "label hidden";
+      nextQuestion();
+    }, settings.reveal);
+  }
+}
+
+function isInView(c) {
+  const wrap = $("mapWrap").getBoundingClientRect();
+  const rect = $("mapInner").getBoundingClientRect();
+  const px = rect.left + c.x / IMG_W * rect.width;
+  const py = rect.top + c.y / IMG_H * rect.height;
+  return px >= wrap.left && px <= wrap.right && py >= wrap.top && py <= wrap.bottom;
+}
+
+function nextQuestion() {
+  busy = false;
+  qIndex++;
+  if (qIndex >= questions.length) finishGame();
+  else showQuestion();
+}
+
+/* ==========================================================
+   6. 퀴즈 끝 → 모든 도시 이름 공개 + 결과
+   ========================================================== */
+function finishGame() {
+  clearInterval(timerId);
+  endTime = Date.now() - startTime;
+  const total = questions.length, ok = scoreCount();
+
+  for (const c of CITIES) {
+    const r = results[c.name] || "unasked";
+    dotEls[c.name].className = "dot " + r;
+    labelEls[c.name].className = "label " + r;
+  }
+
+  $("progress").textContent = `${total} / ${total}`;
+  $("pfill").style.width = "100%";
+  $("qText").textContent = "모든 문제를 풀었어요!";
+  $("feedback").textContent = "지도에 모든 도시 이름이 표시됐어요 (초록 = 맞힘, 빨강 = 틀림)";
+  $("feedback").className = "";
+  $("scoreText").textContent = `정답 ${ok}`;
+
+  $("rScore").textContent = `${ok} / ${total}`;
+  $("rSub").textContent = `정답률 ${Math.round(ok / total * 100)}% · 걸린 시간 ${fmtTime(endTime)}`;
+  $("rList").innerHTML = questions.map(c => {
+    const good = results[c.name] === "correct";
+    return `<li><span>${c.name} <small style="color:#8a93a6">${REGION_NAMES[c.region]}</small></span>` +
+           `<span class="${good ? "o" : "x"}">${good ? "O" : "X"}</span></li>`;
+  }).join("");
+  $("result").classList.remove("hidden");
+}
+
+/* ==========================================================
+   7. 이벤트 연결
+   ========================================================== */
+$("startBtn").addEventListener("click", startGame);
+$("quitBtn").addEventListener("click", () => {
+  if (qIndex < questions.length && !confirmQuit()) return;
+  goHome();
+});
+function confirmQuit() {
+  // 브라우저 확인 창 대신 버튼 문구로 한 번 더 확인
+  const b = $("quitBtn");
+  if (b.dataset.armed) return true;
+  b.dataset.armed = "1";
+  b.textContent = "한 번 더 누르면 홈으로";
+  setTimeout(() => { delete b.dataset.armed; b.textContent = "홈으로"; }, 2500);
+  return false;
+}
+$("againBtn").addEventListener("click", startGame);
+$("homeBtn2").addEventListener("click", goHome);
+$("rToggle").addEventListener("click", () => {
+  const r = $("result");
+  r.classList.toggle("mini");
+  $("rToggle").textContent = r.classList.contains("mini") ? "결과 목록 펼치기" : "결과 목록 접기";
+});
+
+const mapWrap = $("mapWrap");
+mapWrap.addEventListener("click", onMapClick);
+mapWrap.addEventListener("mousemove", onMove);
+mapWrap.addEventListener("mouseleave", () => setHover(null));
+window.addEventListener("resize", () => { mapWrap.classList.remove("anim"); layoutMap(); });
+$("mapImg").addEventListener("load", layoutMap);
+
+// 숫자키 1~8로 지도 화면 바꾸기
+window.addEventListener("keydown", (e) => {
+  if ($("game").classList.contains("hidden")) return;
+  const n = Number(e.key);
+  if (n >= 1 && n <= VIEWS.length) setView(VIEWS[n - 1], true);
+});
+
+// 홈 화면의 출제 도시 목록 (출제 지역에서 뺀 대륙은 흐리게 표시)
+function buildCityList() {
+  const checked = [...$("setRegions").querySelectorAll("input:checked")].map(i => i.value);
+  const box = $("cityGroups");
+  box.innerHTML = "";
+  for (const [id, name] of Object.entries(REGION_NAMES)) {
+    const list = CITIES.filter(c => c.region === id);
+    const g = document.createElement("div");
+    g.className = "city-group" + (checked.includes(id) ? "" : " off");
+    g.dataset.region = id;
+    g.innerHTML = `<div class="g-name">${name}<small>${list.length}개</small></div><div class="g-cities">` +
+      list.map(c => `<span class="city-chip">${c.name}</span>`).join("") + `</div>`;
+    box.appendChild(g);
+  }
+  const n = CITIES.filter(c => checked.includes(c.region)).length;
+  $("cityCount").textContent = n === CITIES.length ? `전체 ${n}개` : `${n}개 출제 / 전체 ${CITIES.length}개`;
+
+  // 왼쪽 요약 숫자
+  const cnt = $("setCount").value;
+  $("statCities").textContent = CITIES.length;
+  $("statRegions").textContent = checked.length;
+  $("statQ").textContent = cnt === "all" ? n : Math.min(n, Number(cnt));
+}
+$("setRegions").addEventListener("change", buildCityList);
+$("setCount").addEventListener("change", buildCityList);
+
+loadSettings();
+buildSettingsUI();
+buildCityList();
+buildTabs();
+</script>
+</body>
+</html>
